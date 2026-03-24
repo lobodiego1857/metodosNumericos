@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solver Iterativo de Sistemas Lineales</title>
+<link rel="stylesheet" href="css/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="wrapper">
+  <header class="header">
+    <div class="header-content">
+      <div class="logo-section">
+        <h1>🔢 Solver Iterativo</h1>
+        <p class="subtitle">Resuelve sistemas de ecuaciones lineales con métodos numéricos</p>
+      </div>
+      <div class="header-buttons">
+        <button id="guideBtn" class="theme-btn" title="Ver guía de uso">
+          <span class="theme-icon">❓</span>
+        </button>
+        <button id="darkBtn" class="theme-btn" title="Alternar modo oscuro">
+          <span class="theme-icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="container">
+    <section class="input-section">
+      <div class="section-header">
+        <h2>⚙️ Configuración del Sistema</h2>
+      </div>
+
+      <div class="config-grid">
+        <div class="config-item">
+          <label for="size">Tamaño Matriz (n × n)</label>
+          <div class="input-group">
+            <input type="range" id="sizeRange" value="3" min="2" max="10">
+            <input type="number" id="size" value="3" min="2" max="10">
+          </div>
+        </div>
+
+        <div class="config-item full-width">
+          <label>Método de Resolución</label>
+          <div class="method-buttons">
+            <button type="button" class="method-btn active" data-method="GS" title="Gauss-Seidel">
+              <span class="method-icon">⚡</span>
+              <span>Gauss-Seidel</span>
+            </button>
+            <button type="button" class="method-btn" data-method="SOR" title="Sobre-relajación">
+              <span class="method-icon">🔄</span>
+              <span>SOR</span>
+            </button>
+            <button type="button" class="method-btn" data-method="CG" title="Gradiente Conjugado">
+              <span class="method-icon">📈</span>
+              <span>Gradiente</span>
+            </button>
+          </div>
+          <select id="method" style="display:none;">
+            <option value="GS">Gauss-Seidel</option>
+            <option value="SOR">SOR (Sobre-relajación)</option>
+            <option value="CG">Gradiente Conjugado</option>
+          </select>
+        </div>
+
+        <div class="config-item" id="omegaContainer">
+          <div class="label-wrapper">
+            <label for="omega">Parámetro Omega (ω)
+              <span class="tooltip-icon" data-tooltip="Factor de relajación entre 0.01 y 1.99. Valores cercanos a 1.5 suelen ser óptimos. Acelera la convergencia.">?</span>
+            </label>
+          </div>
+          <div class="input-group omega-group">
+            <input type="range" id="omegaRange" step="0.01" value="1.1" min="0.01" max="1.99">
+            <input type="number" id="omega" step="0.01" value="1.1" min="0.01" max="1.99">
+          </div>
+          <small class="info-text">Rango óptimo: 1.0 - 1.8</small>
+        </div>
+
+        <div class="config-item">
+          <div class="label-wrapper">
+            <label for="tol">Tolerancia (ε)
+              <span class="tooltip-icon" data-tooltip="Qué tan pequeño debe ser el error para considerar convergida la solución. Valores menores = más precisión pero más iteraciones.">?</span>
+            </label>
+          </div>
+          <input type="number" id="tol" value="0.0001" step="0.00001">
+        </div>
+
+        <div class="config-item">
+          <div class="label-wrapper">
+            <label for="maxIter">Máximo de Iteraciones
+              <span class="tooltip-icon" data-tooltip="Cantidad máxima de pasos que el método puede hacer. Si se alcanza este límite sin converger, el sistema es difícil de resolver.">?</span>
+            </label>
+          </div>
+          <input type="number" id="maxIter" value="50" min="1">
+        </div>
+
+        <div class="config-item">
+          <label for="x0">Vector Inicial (x₀)</label>
+          <input type="text" id="x0" value="0,0,0" placeholder="ej: 0,0,0">
+        </div>
+      </div>
+
+      <button id="generateBtn" class="btn btn-primary">Generar Matriz</button>
+
+      <div class="quick-actions">
+        <div class="quick-title">Generar rápido:</div>
+        <button id="randomMatrixBtn" class="btn btn-small btn-secondary" title="Matriz con valores aleatorios">🎲 Aleatoria</button>
+        <button id="identityBtn" class="btn btn-small btn-secondary" title="Matriz identidad">📋 Identidad</button>
+        <button id="diagonalBtn" class="btn btn-small btn-secondary" title="Matriz diagonal dominante">📐 Diagonal</button>
+        <button id="hilbertBtn" class="btn btn-small btn-secondary" title="Matriz de Hilbert (mal acondicionada)">⚠️ Hilbert</button>
+      </div>
+
+      <div id="matrixInputs" class="matrix-container"></div>
+
+      <div class="controls">
+        <button id="solveBtn" class="btn btn-success">✓ Resolver Sistema</button>
+        <button id="compareBtn" class="btn btn-warning">🔬 Comparar 3 Métodos</button>
+        <button id="exampleBtn" class="btn btn-info">📚 Ejemplos</button>
+        <button id="resetBtn" class="btn btn-secondary">🗑️ Limpiar Todo</button>
+      </div>
+
+      <div id="errorMsg" class="error"></div>
+    </section>
+
+    <section id="results" class="results-section">
+      <div class="results-header">
+        <h2>📊 Resultados</h2>
+        <div id="convergenceStatus" class="convergence-badge"></div>
+      </div>
+
+      <div class="results-grid">
+        <div id="solution" class="result-card"></div>
+        <div id="stats" class="result-card"></div>
+      </div>
+
+      <div class="chart-container">
+        <canvas id="chart"></canvas>
+      </div>
+
+      <div id="comparisonTable" class="comparison-section"></div>
+
+      <div id="comparisonChart" class="comparison-chart-container" style="display: none;">
+        <h3>📊 Gráfico Comparativo de Convergencia</h3>
+        <canvas id="comparisonCanvas" style="max-height: 400px;"></canvas>
+      </div>
+
+      <div id="iterations" class="iterations-container"></div>
+    </section>
+  </div>
+
+  <!-- MODAL DE GUÍA -->
+  <div id="guideModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>❓ Guía Rápida</h2>
+        <button class="modal-close" id="guideClose">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="guide-section">
+          <h3>¿Qué es esto?</h3>
+          <p>Esta herramienta resuelve <strong>sistemas de ecuaciones lineales</strong> (Ax = b) usando métodos numéricos iterativos.</p>
+        </div>
+
+        <div class="guide-section">
+          <h3>📋 Pasos para usar:</h3>
+          <ol class="guide-steps">
+            <li><strong>Tamaño:</strong> Elige cuántas ecuaciones tienes (2 a 10)</li>
+            <li><strong>Matriz:</strong> Ingresa los valores o usa "Generar rápido"</li>
+            <li><strong>Método:</strong> Elige cómo resolver (⚡ rápido, 🔄 moderado, 📈 robusto)</li>
+            <li><strong>Resolve:</strong> Presiona "Resolver" y obtén la solución</li>
+          </ol>
+        </div>
+
+        <div class="guide-section">
+          <h3>⚡ ¿Cuál método elegir?</h3>
+          <div class="method-guide">
+            <div class="method-info">
+              <strong>Gauss-Seidel:</strong> Rápido y simple. Usa si tu matriz es diagonal dominante.
+            </div>
+            <div class="method-info">
+              <strong>SOR:</strong> Versión mejorada de Gauss-Seidel. Más rápido si ajustas Omega.
+            </div>
+            <div class="method-info">
+              <strong>Gradiente:</strong> El más robusto. Funciona casi siempre. ¡Recomendado si dudas!
+            </div>
+          </div>
+        </div>
+
+        <div class="guide-section">
+          <h3>🎯 Botones rápidos:</h3>
+          <ul class="guide-tips">
+            <li>🎲 <strong>Aleatoria:</strong> Genera matriz con números al azar</li>
+            <li>📋 <strong>Identidad:</strong> Matriz cuya solución es obvia</li>
+            <li>📐 <strong>Diagonal:</strong> Garantizado que converge rápido</li>
+            <li>⚠️ <strong>Hilbert:</strong> Difícil de resolver (para expertos)</li>
+          </ul>
+        </div>
+
+        <div class="guide-section">
+          <h3>💡 Consejos:</h3>
+          <ul class="guide-tips">
+            <li>Si falla, intenta con <strong>Gradiente Conjugado</strong></li>
+            <li>Aumenta <strong>tolerancia</strong> si es muy lento</li>
+            <li>Usa <strong>comparar métodos</strong> para ver cuál es mejor</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE EJEMPLOS -->
+  <div id="examplesModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>📚 Ejemplos Predefinidos</h2>
+        <button class="modal-close" id="examplesClose">&times;</button>
+      </div>
+      <div class="modal-body examples-grid">
+        <div class="example-card" data-example="simple">
+          <h4>📖 Ejemplo Simple</h4>
+          <p>Sistema 2×2 fácil de entender</p>
+        </div>
+        <div class="example-card" data-example="engineering">
+          <h4>🔧 Ingeniería Real</h4>
+          <p>Sistema 3×3 de equilibrio de fuerzas</p>
+        </div>
+        <div class="example-card" data-example="circuit">
+          <h4>⚡ Circuito Eléctrico</h4>
+          <p>Leyes de Kirchhoff (4×4)</p>
+        </div>
+        <div class="example-card" data-example="illconditioned">
+          <h4>⚠️ Mal Acondicionado</h4>
+          <p>Sistema difícil de resolver</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>💡 Métodos iterativos para sistemas lineales - Ingeniería Numérica</p>
+  </footer>
+</div>
+
+<script src="js/main.js"></script>
+</body>
+</html>
